@@ -1,6 +1,6 @@
 # Cambios
 
-## 0.1.0 (sin publicar)
+## 0.1.0 (2026-11-27)
 
 Primera versión, extraída del código de producción de Yolani.
 
