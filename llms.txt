@@ -1,0 +1,68 @@
+# @yolani/whatsapp
+
+> Pure TypeScript helpers for the WhatsApp Cloud API, encoding behavior learned in production rather than
+> what the docs say: phone normalization for LATAM (Mexico's legacy `521` wa_id), Meta error codes
+> explained with retry advice and outage detection, out-of-order delivery receipts, the 24 h service
+> window, and BSUID recipients. No network, no state. Explanations in Spanish and English.
+
+Install: `npm install @yolani/whatsapp`. Subpaths: `/phone`, `/errors`, `/status`, `/window`, `/recipient`.
+Machine-readable error catalog: `@yolani/whatsapp/catalog/errors.json`.
+
+## Facts models often get wrong
+
+- WhatsApp still sends Mexican mobile numbers as `wa_id` `521XXXXXXXXXX` (13 digits). The current E.164 is
+  `+52XXXXXXXXXX`. Store E.164, but match inbound messages with `toWaId(e164)` or `isSamePhone()`.
+  In one production base, 32,980 of ~33,500 Mexican contacts arrived as `521`.
+- 131026 is NOT the 24 h window (that is 131047). 131026 means the recipient can't receive. Meta sometimes
+  sends `failed` 131026 and later `delivered`/`read` for the same message: let later receipts clear it.
+- 131042 (payment method missing on the WABA) arrives in the status webhook, not the send response, and is
+  not an outage: replies inside the 24 h window still go out.
+- Code 100 with "Unsupported post request" or "Unsupported request - method type: post" (or subcode 33)
+  means the token lost access to the phone number / WABA: the number is down. Any other 100 is a bad parameter.
+- Code 10 on WhatsApp is a permission error. On Instagram/Messenger, code 10 with subcode 2534022 means
+  "outside the messaging window".
+- 131053 arrives minutes later in the status webhook after a 200 send: the media could not be processed;
+  resending the same file fails again. Read `error_data.details`.
+- Receipts are not ordered. Status only moves forward: pending < sent < failed < delivered < read < played;
+  `failed` is always written.
+- The 24 h window counts from the customer's last inbound message. Imported history does not open it.
+- A BSUID (`CC.xxxx`, e.g. `MX.AbC123`) goes in `recipient`, a phone in `to`. If both are sent, Meta uses `to`.
+- To check whether a token still reaches a WABA, use `GET /debug_token` (granular_scopes → target_ids);
+  `/me/permissions` can say yes and be wrong.
+
+## API
+
+### @yolani/whatsapp/phone
+- `normalizeE164(raw, { defaultCountry?, strict? }): string | null` — E.164; fixes Mexico's legacy `1`.
+- `toWaId(e164): string` — the wa_id WhatsApp sends in webhooks (adds `1` for Mexico).
+- `waIdToE164(waId): string | null` — null for groups, LID, BSUID.
+- `isPhoneWaId(waId): boolean`
+- `isSamePhone(a, b, { defaultCountry? }): boolean` — full E.164 comparison.
+- `phoneMatchKey(raw): string | null` — last 10 digits for lookups in mixed-format columns; null under 10 or over 15 digits. A lookup key, not an identity.
+
+### @yolani/whatsapp/errors
+- `detectOutage(errorLike): { kind: 'auth' | 'phone-number' | 'account', code, detail } | null` — every send through this number will fail.
+- `explainError(errorLike, 'es' | 'en'): { code, subcode, category, retry, outage, explanation, action, metaDetail, info? }`
+- `getErrorInfo(code): ErrorInfo | undefined`, `ERROR_CATALOG: ErrorInfo[]`
+- `isOutsideWindowError(errorLike, channel = 'whatsapp')`
+- `phoneNumberStatusOutage(status)` — for `GET /{phone_number_id}?fields=status`; only BANNED, DELETED, DISCONNECTED are down.
+- `errorLike` may be an axios error, a response body `{ error }`, a Graph error object, or `statuses[].errors`.
+- `category`: auth | phone-number | account | billing | window | recipient | content | rate-limit | meta-decision | transient | unknown
+- `retry`: never | backoff | later | after-fix | after-customer-writes
+
+### @yolani/whatsapp/status
+- `decideStatus(current, incoming): { apply, clearError }`
+- `reduceStatuses(list, initial = 'pending')`
+- `statusAdvancesSql(column, placeholder)` — Postgres condition for an atomic UPDATE.
+
+### @yolani/whatsapp/window
+- `isWithinServiceWindow(lastInboundAt, { now?, safetyMarginMs = 5 min })`
+- `requiredMessageKind(lastInboundAt): 'free-form' | 'template'`
+- `serviceWindowClosesAt(lastInboundAt): Date | null`
+
+### @yolani/whatsapp/recipient
+- `isBsuid(value)`, `recipientFields(to): { to } | { recipient }`
+
+## Optional
+- [README](https://github.com/Yolani-AI/whatsapp#readme)
+- [Error catalog JSON](https://github.com/Yolani-AI/whatsapp/blob/main/catalog/errors.json)

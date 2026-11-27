@@ -1,0 +1,129 @@
+{
+  "name": "@yolani/whatsapp",
+  "version": "0.1.0",
+  "description": "Lo que la documentación de WhatsApp Cloud API no te dice: teléfonos de LATAM, errores de Meta explicados, acuses fuera de orden y la ventana de 24 h. Aprendido en producción por Yolani.",
+  "keywords": [
+    "whatsapp",
+    "whatsapp-cloud-api",
+    "whatsapp-business",
+    "meta",
+    "graph-api",
+    "e164",
+    "latam",
+    "mexico",
+    "bsuid",
+    "llm",
+    "agents"
+  ],
+  "license": "MIT",
+  "author": "Yolani (https://yolani.com)",
+  "homepage": "https://github.com/Yolani-AI/whatsapp#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Yolani-AI/whatsapp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Yolani-AI/whatsapp/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./phone": {
+      "import": {
+        "types": "./dist/phone.d.ts",
+        "default": "./dist/phone.js"
+      },
+      "require": {
+        "types": "./dist/phone.d.cts",
+        "default": "./dist/phone.cjs"
+      }
+    },
+    "./recipient": {
+      "import": {
+        "types": "./dist/recipient.d.ts",
+        "default": "./dist/recipient.js"
+      },
+      "require": {
+        "types": "./dist/recipient.d.cts",
+        "default": "./dist/recipient.cjs"
+      }
+    },
+    "./errors": {
+      "import": {
+        "types": "./dist/errors.d.ts",
+        "default": "./dist/errors.js"
+      },
+      "require": {
+        "types": "./dist/errors.d.cts",
+        "default": "./dist/errors.cjs"
+      }
+    },
+    "./status": {
+      "import": {
+        "types": "./dist/status.d.ts",
+        "default": "./dist/status.js"
+      },
+      "require": {
+        "types": "./dist/status.d.cts",
+        "default": "./dist/status.cjs"
+      }
+    },
+    "./window": {
+      "import": {
+        "types": "./dist/window.d.ts",
+        "default": "./dist/window.js"
+      },
+      "require": {
+        "types": "./dist/window.d.cts",
+        "default": "./dist/window.cjs"
+      }
+    },
+    "./catalog/errors.json": "./catalog/errors.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "catalog",
+    "llms.txt",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup && node scripts/export-catalog.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check": "pnpm typecheck && pnpm test && pnpm build && node scripts/export-catalog.mjs --check",
+    "prepublishOnly": "pnpm check"
+  },
+  "dependencies": {
+    "libphonenumber-js": "^1.11.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsup": "^8.3.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  },
+  "packageManager": "pnpm@10.32.1",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}
